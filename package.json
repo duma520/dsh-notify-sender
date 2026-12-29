@@ -1,6 +1,6 @@
 {
   "name": "@duma520/dsh-notify-sender",
-  "version": "0.3.0",
+  "version": "0.4.1",
   "description": "通知发送器：只发不收。复用已接通通道与账号，逐个挑选用哪个账号把通知发出去",
   "private": true,
   "type": "module",
@@ -17,8 +17,8 @@
     "node": "^22.19.0 || >=24.0.0"
   },
   "scripts": {
-    "typecheck": "node --check lib/index.js && node --check lib/client.js && node --check lib/accounts.js && node --check lib/sender.js && node --check lib/history.js && node --check lib/paths.js",
-    "test": "node scaffold/test_accounts.mjs && node scaffold/test_target_rule.mjs && node scaffold/test_client_toplevel.mjs && node scaffold/test_combo_globals.mjs && node scaffold/test_deliverable.mjs && node scaffold/test_select_ui.cjs && node scaffold/test_style_root.cjs && node scaffold/test_scan_mutation.mjs && node scaffold/test_host_smoke.mjs",
+    "typecheck": "node --check lib/index.js && node --check lib/client.js && node --check lib/accounts.js && node --check lib/sender.js && node --check lib/history.js && node --check lib/paths.js && node --check lib/sessions.js && node --check lib/deliverability.js",
+    "test": "node scaffold/test_accounts.mjs && node scaffold/test_target_rule.mjs && node scaffold/test_client_toplevel.mjs && node scaffold/test_combo_globals.mjs && node scaffold/test_deliverable.mjs && node scaffold/test_sessions.mjs && node scaffold/test_group_target.cjs && node scaffold/test_select_ui.cjs && node scaffold/test_style_root.cjs && node scaffold/test_scan_mutation.mjs && node scaffold/test_host_smoke.mjs",
     "scan-globals": "node scaffold/scan_profile_globals.mjs",
     "build": "node -e \"console.log('无需构建：手写 ModuleLoader bundle，零构建产物')\"",
     "pack": "npm pack --dry-run",

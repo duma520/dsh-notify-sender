@@ -6,7 +6,7 @@
 
 **解决什么问题**：官方推送类插件习惯「一次发所有通道所有账号」，账号一多就变成刷屏，你想只发一个人时反而做不到。本插件把粒度交给你：**可以只勾一个，也可以勾几个，也可以全选**——勾谁就发谁，不多不少。
 
-> 当前版本 **v0.3.0**（2026-11-25）。插件名 `@duma520/dsh-notify-sender`，纯 JS 零构建，装在本机 DSH 的 `desktop` profile 里。
+> 当前版本 **v0.4.1**（2026-12-13）。插件名 `@duma520/dsh-notify-sender`，纯 JS 零构建，装在本机 DSH 的 `desktop` profile 里。
 
 > 本插件**不建立任何连接、不接收任何消息**，也不保存任何凭据。它只是一个「借用者」：通道实现来自 `@duma520/dsh-push-hub`，账号来自本机已有的配置文件，凭据只在发送的那一瞬间经过内存。
 
@@ -239,22 +239,37 @@
 | 推送中枢目录 | 手动指定 push-hub 的位置 | 空 = 自动找 | 只在自动查找失败时填 |
 | 默认先预览 | AI 调工具时默认 dry_run | 开 | 建议一直开着 |
 | 禁用来源 | 勾上 = 不列出该来源的账号 | 全不勾 | 嫌账号太多、或某来源不可信时 |
-| 手动指定目标 | 给某个账号直接指定「发给谁」（v0.2.9 新增） | 空 | 账号灰着「缺发送目标」但你知道对端 ID 时 |
+| 手动指定目标 | 给某个账号直接指定「发给谁」（v0.2.9 新增，v0.4.0 起可发到群） | 空 | 账号灰着「缺发送目标」但你知道对端 ID 时；或想改发到某个群时 |
 
 **前四项都是改完立即保存**，没有「保存」按钮。底下那行小字会显示「已保存 18:03:12」。（「手动指定目标」每行有自己的「保存」按钮，因为它是按账号逐条存的，见下。）
 
-#### 「手动指定目标」怎么用（v0.2.9）
+#### 「手动指定目标」怎么用（v0.2.9 起，v0.4.0 加了「选群」）
 
-这是给**灰卡**的一条出路。场景：某个微信号灰着「缺发送目标」，但你知道该发给谁（比如对端 openid 是 `o9cq806PIC82mwTEf33-Ktld2Luw@im.wechat`）。
+这是给**灰卡**的一条出路，也是**发到群**的唯一入口。场景：某个微信号灰着「缺发送目标」，但你知道该发给谁（比如对端 openid 是 `o9cq…@im.wechat`）；或者你想让 Telegram 机器人把通知发到某个**已经加入的群**，而不是私聊。
 
 1. 在设置区找到 **「手动指定目标」**，点 **「加载账号」**。它只列出**需要目标**的账号（webhook 型通道不列，因为它们本来就不需要）。
-2. 每行显示：账号名 · 通道·来源 · 当前状态（灰/可用）。
-3. 在右边输入框填对端 ID，回车或点 **「保存」**。保存后会自动重拉账号列表 —— 那个卡片会立刻从灰变绿，不用刷新页面。
+2. 每行显示：账号名 · 通道·来源 · 当前状态（灰/可用）。如果这个账号的目标是群，名字后面会多一个 **「发到群」** 小标签。
+3. 有两种填法：
+   - **手填**：在输入框直接填对端 ID（单聊）或群 ID（如 `-1001xxxxxxxxxx`），回车或点 **「保存」**。保存后会自动重拉账号列表 —— 那个卡片会立刻从灰变绿，不用刷新页面。
+   - **选群（v0.4.0，推荐）**：点该行的 **「获取会话」**，插件会去问一下平台「这个机器人接触过哪些会话」，然后把结果按 **「群 / 频道」** 和 **「私聊」** 两组列成按钮。点其中一条，就把这个账号的目标设成它，列表自动收起。**不用知道 chat_id 是多少。**
 4. 想撤销就点该行的 **「撤销」**（等于存空串），账号回落到原来的判定。
 
-**为什么值只能自己填、做不到自动**：openid（`o9cq…@im.wechat`）只有「对方先给这个 bot 发过一条消息」才会产生。从未收到过消息的 bot 根本没有 openid 可填——这种情况下唯一的办法是**让对方给那个 bot 发一句话**，然后回来点「加载账号」刷新。
+**「获取会话」能列出什么、列不出什么**（如实说明，别期待它无所不能）：
 
-**它存在哪、会不会改坏别人的配置**：只写本插件自己的 `~/.dsh/dsh-notify-sender/config.json` 的 `targetOverrides` 字段，**绝不回写 push-hub 或 dsh-bridge 的 config.json**。发送时在内存里把这个目标合并进账号对象（`acc.target = {kind:'user', id:…}`）再交给 push-hub，所以对上游是无侵入的。
+| 通道 | 能列群吗 | 怎么才能列出来 |
+|---|---|---|
+| Telegram | 能，但只限「机器人收到过消息」的会话 | 在群里 @ 一下机器人、或随便发一句话，再点一次「获取会话」 |
+| 飞书 | 能，直接列「机器人所在的群」 | 应用需要有 `im:chat:readonly` 权限 |
+| 微信 | 不能 | iLink 没有列会话接口，只能列本插件成功发过的微信号 |
+| QQ | 不能 | 官方不提供列群接口：先在群里 @ 机器人一次，再去后台复制 `group_openid` 手填 |
+| 群晖 Chat | 不能 | 只能列 `type === 'bot'` 的用户，`outgoing`/`incoming` 明确不可列 |
+| 来自 dsh-bridge 的账号 | 不能 | 那种账号的凭据在别人的配置里，本插件没有 `botToken`/`appId`，官方侧查不到它的会话；仍可手填 ID |
+
+**为什么会有「上次缓存」**（v0.4.0 的关键设计）：Telegram 只肯给「最近 100 条更新里出现过的 chat」，而 push-hub 的接收端一旦在跑，会把这些更新消费掉（用 offset 推进）。这时再查，很可能一条都不剩——你上次选的群会**凭空从列表里消失**。所以插件把每次查到的会话缓存在自己的 `~/.dsh/dsh-notify-sender/sessions.json` 里：现查有结果就合并返回并标「此刻从 X 现查到」；现查为空就用缓存顶上，并**明确写着「以下来自上次缓存，不是此刻现查的结果」**。缓存只存在本插件目录，绝不写 push-hub 的文件。
+
+**为什么值只能自己填、做不到全自动**：单聊的 openid（`o9cq…@im.wechat`）只有「对方先给这个 bot 发过一条消息」才会产生；从未收到过消息的 bot 根本没有 openid 可填。这种情况下唯一的办法是**让对方给那个 bot 发一句话**，然后回来点「加载账号」刷新。
+
+**它存在哪、会不会改坏别人的配置**：只写本插件自己的 `~/.dsh/dsh-notify-sender/config.json` 的 `targetOverrides` 字段，**绝不回写 push-hub 或 dsh-bridge 的 config.json**。发送时在内存里把这个目标合并进账号对象（`acc.target = {kind:'group', id:…}` 或 `{kind:'user', id:…}`）再交给 push-hub，所以对上游是无侵入的。
 
 ---
 
@@ -565,8 +580,8 @@ synology_chat                 → 仅 type === 'bot' 时为 true
   "count": 22,
   "sources": { "counts": { "push-hub": 4, "bridge": 18 }, "disabled": [] },
   "accounts": [
-    { "id": "feishu::push-hub::飞书扫码机器人", "channel": "feishu", "name": "飞书扫码机器人", "source": "push-hub", "usable": true, "missingFields": 0, "hasTarget": true, "needTarget": true, "target": "oc_acb...", "targetKind": "user", "credentialHint": "…x9f2", "disabledReason": "" },
-    { "id": "synology_chat::push-hub::DSH 通知", "channel": "synology_chat", "name": "DSH 通知", "source": "push-hub", "usable": true, "missingFields": 0, "hasTarget": true, "needTarget": false, "target": "由通道自身投递（webhook 地址里已指定）", "targetKind": "webhook", "credentialHint": "…u%22", "disabledReason": "" }
+    { "id": "feishu::push-hub::飞书扫码机器人", "channel": "feishu", "name": "飞书扫码机器人", "source": "push-hub", "usable": true, "missingFields": 0, "hasTarget": true, "needTarget": true, "target": "oc_xxxx…", "targetKind": "user", "credentialHint": "…xxxx", "disabledReason": "" },
+    { "id": "synology_chat::push-hub::DSH 通知", "channel": "synology_chat", "name": "DSH 通知", "source": "push-hub", "usable": true, "missingFields": 0, "hasTarget": true, "needTarget": false, "target": "由通道自身投递（webhook 地址里已指定）", "targetKind": "webhook", "credentialHint": "…xxxx", "disabledReason": "" }
   ]
 }
 ```
@@ -604,6 +619,7 @@ synology_chat                 → 仅 type === 'bot' 时为 true
 | GET | `/accounts` | 账号列表 + 来源统计 + 上次选择 |
 | POST | `/send` | `{accountId \| accountIds \| all, title, text, dryRun}` |
 | GET | `/history?limit=20` | 最近记录 |
+| GET | `/targets?channel=&account=&refresh=0` | 列出该账号能发到的会话（群/私聊），v0.4.0 新增 |
 | GET | `/settings` | 读设置 |
 | POST | `/settings` | 写设置（**只接受 7 个已知键**） |
 | GET | `/selfcheck` | 自检（含最后一次客户端心跳） |
@@ -614,6 +630,14 @@ synology_chat                 → 仅 type === 'bot' 时为 true
 **`/hello` 是干什么的**：插件在浏览器端有没有真的被执行，服务端原本完全看不出来 —— 界面缺入口时无法区分「代码没跑」和「跑失败在哪一步」。客户端半身在 `apply()` 的关键节点各报一次，`slots` 里六个布尔值分别对应六个入口的注册成败。`at` 为空 = 这个进程里还没有页面跑过本插件。详见第 9 章排错手册。
 
 **`/selftest` 的边界**（v0.2.9）：它调的是 push-hub 的 `probeAccount()`，**只能验证 token 能不能用，验证不了消息能不能发出去**。微信尤其如此——token 有效但 `sendmessage` 恒返 `ret=-2 prepare failed` 的账号，`/selftest` 照样报 OK。要判断「能不能真发」请看卡片是不是黄色（依据是真实发送历史）。这个接口是**串行**的，不并发打上游。
+
+**`/targets` 的三态返回**（v0.4.0）：`{ok, channel, items, note, source}`。
+
+- `source: 'live'` —— 此刻现查到，`items` 是平台真实返回的（可能已与本地缓存合并，`note` 会说明有几条来自缓存）。
+- `source: 'cache'` —— 现查为空，用的是上次缓存。**`note` 里一定写着「不是此刻现查」**，界面照抄这句，不允许把缓存伪装成实时。
+- `source: 'none'` —— 两样都没有，`ok:false`，`note` 说明为什么（push-hub 太旧 / 账号来自 bridge / 平台没有会话）。
+- `refresh=0` 表示允许只用缓存、不现查（省一次外部请求）。
+- 它会读 push-hub 配置里的账号原始对象（含凭据）来调平台接口，但**凭据不出现在返回体里**，`items` 只有 `{id, kind, label, detail}` 四个字段。
 
 危险面控制：
 
@@ -905,6 +929,8 @@ New-Item -ItemType Junction `
 
 | 版本 | 日期 | 一句话变更 |
 |---|---|---|
+| v0.4.1 | 2026-12-13 | **`notify_send` 的 `title` 参数撞了 JSON Schema 关键字，整轮对话直接报错**。现象：界面上每次提问都「处理失败」，`Invalid schema for function 'notify_send': at '/title': {"type":"string",...} is not of type "string"`（同时间 push-hub 的 `push_hub_send` 也报同样的错）。根因：`ctx.tools.register` 的 `parameters` 必须是**已编译的 JSON Schema**，本插件直接传裸参数 map，参数名 `title` 正好是 JSON Schema 关键字，平台校验时把参数定义当成 `title` 关键字的取值，发现不是字符串就整条请求拒收。修法：`lib/index.js` 新增 `toParameterSchema()` + `registerTool`，3 处注册改走它（属性里的 `required: true` 同时收进根级 `required` 数组）。参数名与必填语义不变 |
+| v0.4.0 | 2026-11-27 | **能发到「已加入的群」了**：原来后端早就能发群，卡的是「不知道该填什么 chat_id」——现在账号行多了「获取会话」按钮，一点就把机器人接触过的群/私聊列成按钮让你选，选完自动存成「发到群」。顺手修掉一个隐蔽 bug：保存目标时 `String()` 会把群目标对象压成 `[object Object]` 存进设置（选了群等于选了乱码，还不报错）。因为 Telegram 只肯回最近 100 条更新、而接收端会把它们消费掉，所以加了会话缓存兜底，并把「此刻现查」和「上次缓存」在界面上分开标注，不把缓存装成实时 |
 | v0.3.0 | 2026-11-25 | **修「排版问题每次都出现」的真根因**：客户端样式数组 `CSS_LINES` 原本声明在文件顶层，而宿主把几十个插件的 client.js 纯字符串拼接成同一个脚本（无 IIFE），与另一个插件同名的顶层 `var CSS_LINES` 互相覆盖，后执行的赢 —— 写进 `<style>` 的是别人的规则，本插件 `.ns-*` 一条不剩。已把样式收进 factory 内、注入时比对内容并自愈重写；另加两条护栏（顶层零语句 + combo 全局污染，含合成对手双顺序测试），以及一个只读体检工具 `scaffold/scan_profile_globals.mjs`（扫全 profile 有无别的插件在抢全局名，附变异测试证明它真能报错） |
 | v0.2.9 | 2026-11-25 | 账号卡从两态改三态：新「黄卡」标出「凭据齐但上游发不出」（依据真实发送历史推导，不再是配置一看齐就绿）；设置页新增「手动指定目标」给灰卡一条出路；新增 `POST /api/selftest` 逐个探测；顺手修掉 `GET /settings` 404 导致设置区永久卡在「正在读取设置…」的老 bug |
 | v0.2.8 | 2026-11-22 | 修「功能正常但样式全丢」：卸载不再删样式节点（热重载竞态）+ 面板/设置区自动补样式进 shadow root，并把样式诊断写进 `/api/hello` |
@@ -964,6 +990,7 @@ dsh-notify-sender/
 │   ├── accounts.js         # 账号聚合与可用性判定
 │   ├── sender.js           # 发送（构造 tempCfg 调 push-hub）
 │   ├── history.js          # 发送记录（摘要only）
+│   ├── sessions.js         # 列出可发会话（群/私聊）+ 本地缓存兜底（v0.4.0）
 │   └── paths.js            # 路径解析、push-hub 定位、设置读写
 ├── scaffold/               # 开发脚本（不进 Release）
 │   ├── test_accounts.mjs       # 账号聚合 + 泄漏检查 + dry-run
@@ -972,6 +999,8 @@ dsh-notify-sender/
 │   ├── test_client_toplevel.mjs # 客户端顶层零语句（防 combo 下全局名互撞，v0.3.0 改口径）
 │   ├── test_combo_globals.mjs  # combo 全局污染回归：顶层零污染 + 合成对手双顺序（v0.3.0）
 │   ├── test_deliverable.mjs    # 账号三态与手动目标判定（v0.2.9）
+│   ├── test_sessions.mjs       # 会话缓存三态 live/cache/none + 合并 + 脏数据（v0.4.0）
+│   ├── test_group_target.cjs   # 群目标端到端不丢形状（防退化成 [object Object]，v0.4.0）
 │   ├── test_routes.mjs         # API 路由端到端（v0.2.9）
 │   ├── test_select_ui.cjs      # 选中态九条断言（v0.2.6）
 │   ├── test_scan_mutation.mjs  # 证明全局名扫描器真能抓到撞名（v0.3.0）
@@ -998,26 +1027,33 @@ node scaffold/test_client_toplevel.mjs && node scaffold/test_combo_globals.mjs
 # 4. 账号三态与手动目标（合成历史，不读本机 history.json）
 node scaffold/test_deliverable.mjs
 
-# 5. 选中态断言
+# 5. 会话缓存三态：现查 / 回落缓存 / 都没有（改过 lib/sessions.js 必跑）
+node scaffold/test_sessions.mjs
+
+# 6. 群目标端到端不丢形状（防「选了群却存成 [object Object]」）
+node scaffold/test_group_target.cjs
+
+# 7. 选中态断言
 node scaffold/test_select_ui.cjs
 
-# 6. 样式注入：卸载不删节点 + shadow root 也能补样式（v0.2.8）
+# 8. 样式注入：卸载不删节点 + shadow root 也能补样式（v0.2.8）
 node scaffold/test_style_root.cjs
 
-# 7. 证明「全局名扫描器」不是摆设（造假的 .dsh 目录，塞两个撞名插件）
+# 9. 证明「全局名扫描器」不是摆设（造假的 .dsh 目录，塞两个撞名插件）
 node scaffold/test_scan_mutation.mjs
 
-# 8. 宿主半身注册冒烟（不连真 DSH，用假 ctx）
+# 10. 宿主半身注册冒烟（不连真 DSH，用假 ctx）
 node scaffold/test_host_smoke.mjs
 
 # 额外体检：扫整个 profile，看还有没有别的插件在顶层抢全局名（只读，不改任何文件）
 node scaffold/scan_profile_globals.mjs
 # 想让它在有冲突时退出码非 0（可挂 CI）：加 --strict
 
-# 8. 全部语法检查
+# 11. 全部语法检查
 node --check lib/index.js && node --check lib/client.js && \
 node --check lib/accounts.js && node --check lib/sender.js && \
-node --check lib/history.js && node --check lib/paths.js
+node --check lib/history.js && node --check lib/paths.js && \
+node --check lib/sessions.js && node --check lib/deliverability.js
 ```
 
 **期望输出**：
@@ -1041,13 +1077,10 @@ SMOKE OK
 ---
 
 ## 14. 许可
-AGPL-3.0。见 [LICENSE](./LICENSE)。
-
-## 许可
 
 本项目采用 **GNU Affero General Public License v3.0（AGPL-3.0）** 发布。
 
-- 完整许可证条文见仓库根目录 [LICENSE](LICENSE)。
+- 完整许可证条文见仓库根目录 [LICENSE](./LICENSE)。
 - 你可以自由使用、修改、分发，包括用于商业用途，无需另行获得授权。
 - 若你修改后分发，或以网络服务方式提供本软件，必须按 AGPL-3.0 公开相应源代码。
 - 本仓库自 2026-11-23 起改用 AGPL-3.0；此前已按 MIT / BSD-3-Clause 发布的版本，其接收者依原许可证获得的授权继续有效。
